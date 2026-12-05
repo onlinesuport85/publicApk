@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Calculator</string>
+    <string name="mode_standard">Standard</string>
+    <string name="mode_scientific">Scientific</string>
+    <string name="angle_deg">DEG</string>
+    <string name="angle_rad">RAD</string>
+    <string name="cd_toggle_history">Toggle calculation history</string>
+    <string name="cd_toggle_theme">Toggle dark or light theme</string>
+    <string name="cd_toggle_scientific">Toggle scientific keypad</string>
+    <string name="cd_backspace">Backspace</string>
+    <string name="cd_clear_history">Clear history</string>
+    <string name="cd_copy_result">Copy result</string>
+    <string name="history_title">History Tape</string>
+    <string name="history_empty_title">No Calculations Yet</string>
+    <string name="history_empty_subtitle">Your solved expressions and results will appear here for one-tap reuse.</string>
+    <string name="copied_snackbar">Copied to clipboard</string>
+</resources>

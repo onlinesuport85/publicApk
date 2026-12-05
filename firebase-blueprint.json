@@ -1,0 +1,209 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated viewer broadcast preferences and profile metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google Sign-In."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Optional user email address."
+        },
+        "autoPlayOnSelect": {
+          "type": "boolean",
+          "description": "Whether channels auto-play when selected."
+        },
+        "muteOnStart": {
+          "type": "boolean",
+          "description": "Whether streams start muted."
+        },
+        "scaleMode": {
+          "type": "string",
+          "enum": ["FIT", "FILL", "ZOOM"],
+          "description": "Preferred video scaling mode."
+        },
+        "lastChannelId": {
+          "type": "string",
+          "description": "Last watched channel identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "autoPlayOnSelect",
+        "muteOnStart",
+        "scaleMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FavoriteChannel": {
+      "title": "FavoriteChannel",
+      "description": "A live TV channel pinned by the user for quick tuning.",
+      "type": "object",
+      "properties": {
+        "channelId": {
+          "type": "string",
+          "description": "Unique identifier of the favorited channel."
+        },
+        "channelName": {
+          "type": "string",
+          "description": "Display name of the channel."
+        },
+        "channelNumber": {
+          "type": "integer",
+          "description": "Channel dial number."
+        },
+        "category": {
+          "type": "string",
+          "description": "Channel category enum name."
+        },
+        "streamUrl": {
+          "type": "string",
+          "description": "Primary HLS/DASH stream URL."
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "Optional channel logo URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when pinned (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "channelId",
+        "channelName",
+        "channelNumber",
+        "category",
+        "streamUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomStream": {
+      "title": "CustomStream",
+      "description": "User-added custom HLS, DASH, or IPTV stream channel.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Custom stream display title."
+        },
+        "streamUrl": {
+          "type": "string",
+          "description": "Live HLS/DASH stream URL."
+        },
+        "category": {
+          "type": "string",
+          "description": "Channel category enum name."
+        },
+        "channelNumber": {
+          "type": "integer",
+          "description": "Assigned channel dial number."
+        },
+        "country": {
+          "type": "string",
+          "description": "Region or source tag."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when saved (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "name",
+        "streamUrl",
+        "category",
+        "channelNumber",
+        "country",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecentWatch": {
+      "title": "RecentWatch",
+      "description": "Recently watched live TV channel history entry.",
+      "type": "object",
+      "properties": {
+        "channelId": {
+          "type": "string",
+          "description": "Channel identifier."
+        },
+        "channelName": {
+          "type": "string",
+          "description": "Channel name."
+        },
+        "channelNumber": {
+          "type": "integer",
+          "description": "Channel dial number."
+        },
+        "streamUrl": {
+          "type": "string",
+          "description": "Stream URL."
+        },
+        "watchedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest watch event (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "channelId",
+        "channelName",
+        "channelNumber",
+        "streamUrl",
+        "watchedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user broadcast preferences and profile."
+    },
+    "/users/{userId}/favorites/{channelId}": {
+      "schema": { "$ref": "#/entities/FavoriteChannel" },
+      "description": "Per-user pinned favorite live TV channels."
+    },
+    "/users/{userId}/custom_streams/{streamId}": {
+      "schema": { "$ref": "#/entities/CustomStream" },
+      "description": "Per-user saved custom HLS/DASH/IPTV stream channels."
+    },
+    "/users/{userId}/recents/{channelId}": {
+      "schema": { "$ref": "#/entities/RecentWatch" },
+      "description": "Per-user recently watched channels."
+    }
+  }
+}

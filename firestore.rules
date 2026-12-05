@@ -1,0 +1,166 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidHttpUrl(url) {
+      return url is string && url.size() >= 8 && url.size() <= 500 && url.matches('^https?://.*');
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160)) &&
+        data.autoPlayOnSelect is bool &&
+        data.muteOnStart is bool &&
+        data.scaleMode in ['FIT', 'FILL', 'ZOOM'] &&
+        (!('lastChannelId' in data) || data.lastChannelId == null || isValidId(data.lastChannelId)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFavoriteChannel(data, channelId) {
+      return data.channelId == channelId &&
+        isValidId(data.channelId) &&
+        data.channelName is string && data.channelName.size() >= 1 && data.channelName.size() <= 100 &&
+        data.channelNumber is int && data.channelNumber >= 1 && data.channelNumber <= 9999 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 30 &&
+        isValidHttpUrl(data.streamUrl) &&
+        (!('logoUrl' in data) || data.logoUrl == null || isValidHttpUrl(data.logoUrl)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCustomStream(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        isValidHttpUrl(data.streamUrl) &&
+        data.category == 'CUSTOM' &&
+        data.channelNumber is int && data.channelNumber >= 1 && data.channelNumber <= 9999 &&
+        data.country is string && data.country.size() >= 1 && data.country.size() <= 20 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRecentWatch(data, channelId) {
+      return data.channelId == channelId &&
+        isValidId(data.channelId) &&
+        data.channelName is string && data.channelName.size() >= 1 && data.channelName.size() <= 100 &&
+        data.channelNumber is int && data.channelNumber >= 1 && data.channelNumber <= 9999 &&
+        isValidHttpUrl(data.streamUrl) &&
+        isValidTimestamp(data.watchedAt);
+    }
+
+    // --- COLLECTION RULES ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'autoPlayOnSelect', 'muteOnStart', 'scaleMode', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'autoPlayOnSelect', 'muteOnStart', 'scaleMode', 'lastChannelId', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'autoPlayOnSelect', 'muteOnStart', 'scaleMode', 'lastChannelId', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Favorites subcollection
+      match /favorites/{channelId} {
+        allow get: if isOwner(userId) && isValidId(channelId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(channelId) &&
+          incoming().keys().hasAll(['channelId', 'channelName', 'channelNumber', 'category', 'streamUrl', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['channelId', 'channelName', 'channelNumber', 'category', 'streamUrl', 'logoUrl', 'createdAt', 'updatedAt']) &&
+          isValidFavoriteChannel(incoming(), channelId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(channelId) &&
+          isValidFavoriteChannel(incoming(), channelId) &&
+          incoming().channelId == existing().channelId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['channelName', 'channelNumber', 'category', 'streamUrl', 'logoUrl', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(channelId);
+      }
+
+      // Custom streams subcollection
+      match /custom_streams/{streamId} {
+        allow get: if isOwner(userId) && isValidId(streamId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(streamId) &&
+          incoming().keys().hasAll(['name', 'streamUrl', 'category', 'channelNumber', 'country', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['name', 'streamUrl', 'category', 'channelNumber', 'country', 'createdAt', 'updatedAt']) &&
+          isValidCustomStream(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(streamId) &&
+          isValidCustomStream(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'streamUrl', 'channelNumber', 'country', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(streamId);
+      }
+
+      // Recent watch history subcollection
+      match /recents/{channelId} {
+        allow get: if isOwner(userId) && isValidId(channelId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(channelId) &&
+          incoming().keys().hasAll(['channelId', 'channelName', 'channelNumber', 'streamUrl', 'watchedAt']) &&
+          incoming().keys().hasOnly(['channelId', 'channelName', 'channelNumber', 'streamUrl', 'watchedAt']) &&
+          isValidRecentWatch(incoming(), channelId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(channelId) &&
+          isValidRecentWatch(incoming(), channelId) &&
+          incoming().channelId == existing().channelId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['channelName', 'channelNumber', 'streamUrl', 'watchedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(channelId);
+      }
+    }
+  }
+}

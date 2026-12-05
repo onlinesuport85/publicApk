@@ -1,0 +1,6 @@
+{
+  "name": "Calculator",
+  "description": "Precision standard and scientific calculator Android app with exact BigDecimal arithmetic, live expression preview, memory registers, and calculation history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
